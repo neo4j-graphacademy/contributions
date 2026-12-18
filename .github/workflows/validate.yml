@@ -1,0 +1,122 @@
+name: Validate posts
+
+# Validates contributed content with the tooling in the internal monorepo.
+#
+# SECURITY MODEL. This repo is public and takes fork PRs, which get no secrets
+# under `pull_request`. The monorepo is internal, so it can only be checked out
+# with a secret. We therefore use `pull_request_target`: the workflow definition
+# always comes from `main` (a PR cannot change it) and secrets are available.
+# In exchange, the PR checkout is DATA ONLY. Nothing from it is ever executed,
+# installed or built; only the monorepo's tooling runs, and it only reads files.
+# Do not add a step that runs code from `pr/`, and do not pass
+# MONOREPO_READ_TOKEN to any step except the monorepo checkout.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    # No `paths:` filter on purpose: a skipped required check blocks merges.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-posts-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  # Pinned ref of the tooling. Change deliberately; see the PR that added this file.
+  MONOREPO_REF: development
+
+jobs:
+  validate:
+    name: Validate posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout monorepo tooling
+        uses: actions/checkout@v6
+        with:
+          repository: neo4j-graphacademy/monorepo
+          ref: ${{ env.MONOREPO_REF }}
+          token: ${{ secrets.MONOREPO_READ_TOKEN }}
+          path: monorepo
+          persist-credentials: false
+
+      - name: Checkout PR content (data only)
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+
+      - name: Reject symlinks in PR content
+        run: |
+          LINKS=$(find pr/content -type l)
+          if [ -n "$LINKS" ]; then
+            echo "::error::Symlinks are not allowed in content:"
+            echo "$LINKS"
+            exit 1
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: monorepo/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install tooling dependencies
+        working-directory: monorepo
+        run: pnpm install --frozen-lockfile
+
+      # The content tests import the compiled domain and instance packages.
+      - name: Build tooling
+        working-directory: monorepo
+        run: pnpm turbo run build --filter=@neo4j-graphacademy/domain --filter=@neo4j-graphacademy/instance
+
+      # Both checks always run so the author sees every problem at once.
+      - name: Validate content schema
+        id: schema
+        continue-on-error: true
+        working-directory: monorepo/packages/sync
+        run: pnpm exec tsx src/index.ts validate --content "$GITHUB_WORKSPACE/pr/content"
+        env:
+          NEO4J_URI: ''
+
+      - name: Compile MDX and check conventions
+        id: tests
+        if: always() && steps.schema.outcome != 'skipped'
+        continue-on-error: true
+        working-directory: monorepo/packages/sync
+        run: pnpm exec vitest run --config vitest.content.config.ts
+        env:
+          CONTENT_ROOT: ${{ github.workspace }}/pr/content
+
+      - name: Summary
+        if: always()
+        env:
+          SCHEMA: ${{ steps.schema.outcome }}
+          TESTS: ${{ steps.tests.outcome }}
+        run: |
+          {
+            echo "## Post validation"
+            echo
+            echo "| Check | Result |"
+            echo "| --- | --- |"
+            echo "| Front matter and file structure (post.yml, post.mdx) | ${SCHEMA:-not run} |"
+            echo "| MDX compiles and HTML nesting is valid | ${TESTS:-not run} |"
+            echo
+            if [ "$SCHEMA" != "success" ] || [ "$TESTS" != "success" ]; then
+              echo "Open the failing step above for the exact file and message."
+            else
+              echo "All checks passed."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SCHEMA" != "success" ] || [ "$TESTS" != "success" ]; then
+            echo "::error::Post validation failed. See the step logs and summary."
+            exit 1
+          fi
