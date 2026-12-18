@@ -1,0 +1,28 @@
+# Step 1 of 2. Records that a review was submitted. Runs in the context of the
+# PR (read-only token, no secrets for fork PRs), so it can do nothing but upload
+# the PR number. merge-approved.yml does the real work from main.
+name: Approval recorded
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  record:
+    if: github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write PR number
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: printf '%s' "$PR_NUMBER" > pr-number.txt
+
+      - name: Upload PR number
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-number
+          path: pr-number.txt
+          retention-days: 1
