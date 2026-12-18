@@ -1,0 +1,32 @@
+name: Sync posts on merge
+
+# Tells the monorepo to sync posts into the database after content lands on main.
+# The sync itself runs in neo4j-graphacademy/monorepo (sync-contributions.yml).
+
+on:
+  push:
+    branches: [main]
+    paths: ['content/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-on-merge
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Dispatch sync to monorepo
+        env:
+          MONOREPO_DISPATCH_TOKEN: ${{ secrets.MONOREPO_DISPATCH_TOKEN }}
+          SYNC_ENVIRONMENT: ${{ vars.SYNC_ENVIRONMENT }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: bash .github/scripts/dispatch-sync.sh
