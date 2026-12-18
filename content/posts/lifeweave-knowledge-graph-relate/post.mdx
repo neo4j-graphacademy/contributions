@@ -1,0 +1,59 @@
+What if an idea you abandoned four years ago became possible today, and you never realised it?
+
+I work in industrial planning and enterprise systems, where a change in one part of a system can have consequences elsewhere. Outside work, I am curious about many different subjects. I collect ideas, take notes, explore new technologies and sometimes leave projects unfinished. It struck me that I rarely go back to those old ideas when I learn something new, even when the new knowledge might change what I can do with them.
+
+That elicits the question behind LifeWeave: could we build a system that helps us recognise the significance of what we learn, in the context of everything we already know?
+
+{/* TODO: add the video here, e.g. <Video id="YOUTUBE_ID" /> */}
+
+## An experiment that started in Paris
+
+I began exploring this question at the AI Tinkerers × Neo4j ‘Context, Connected’ hackathon in Paris. My first prototype was rough, and I left the event with more questions than answers. The online Relate by Neo4j Hackathon gave me a chance to revisit the idea, rethink the architecture and build an experience that felt much closer to what I had imagined.
+
+![Nora’s atlas before a new discovery is introduced. Each symbol represents a piece of fictional knowledge and its connections.](images/nora-atlas-before.webp)
+
+_Nora’s atlas before a new discovery is introduced. Each symbol represents a piece of fictional knowledge and its connections._
+
+## Thinking in relationships rather than documents
+
+LifeWeave breaks information into small units called knowledge atoms: facts, ideas, projects, constraints, decisions and resources. Each atom retains a connection to its source. Relationships such as `ENABLES`, `BLOCKS`, `DEPENDS_ON`, `CONTRADICTS` and `SUPERSEDES` describe how these pieces of knowledge affect one another.
+
+A language model turns a new piece of information into proposed atoms and relationships. The user reviews these proposals before they are added to the graph. The system then follows the connections to identify what the new information changes, which constraints still apply, and the evidence behind each finding.
+
+### How it fits together
+
+The prototype uses a large language model for extraction, Relate by Neo4j as an embedded graph database, Cypher for traversing relationships, and Python for evaluating the resulting impacts. The atlas visualises these results and lets users inspect their evidence. Relate stores the graph in a single persistent file (`fixtures/nora-atlas.rl`), included in the repository so the demo can be reproduced without a separate database server.
+
+## When an abandoned idea becomes worth revisiting
+
+To demonstrate the idea, I created a fictional archive for Nora, a professional exploring independent work, with skills in data modelling and process optimisation. She has only four hours a week to devote to her own projects. She once wanted to help isolated older people access local services. Technical barriers made her set the idea aside. Years later, she discovers voice AI platforms and rapid application development tools.
+
+When that discovery enters the graph, LifeWeave follows the connections between the new resources, the former obstacles and Nora’s ideas. Her multilingual voice-navigation concept has no remaining recorded blockers. Other projects become more attainable, but limited time and the absence of a formal organisational partner still matter. The user can follow each finding back to its evidence.
+
+![After weaving the discovery: the atlas highlights changed possibilities and challenged assumptions. Screenshot from an earlier interface iteration.](images/nora-atlas-after.webp)
+
+_After weaving the discovery: the atlas highlights changed possibilities and challenged assumptions. Screenshot from an earlier interface iteration._
+
+## Exploring a different future
+
+The graph also makes it possible to ask ‘what if?’ If Nora had more than four hours a week, her Volunteer Coordination Hub would have no remaining recorded blockers, while the Elderly Services Navigator would still need a formal partner. This is a counterfactual preview, not a change to her actual graph or a guarantee of real-world success.
+
+![The “Beyond the limit” preview explores which projects would become feasible if a shared constraint were lifted. Screenshot from an earlier iteration.](images/beyond-the-limit.webp)
+
+_The ‘Beyond the limit’ preview explores which projects would become feasible if a shared constraint were lifted. Screenshot from an earlier iteration._
+
+## Making connected knowledge feel alive
+
+My early prototypes looked like reports. I wanted to make change visible: ideas and projects that bloom, connections that light up, and evidence users can examine. AI coding agents helped me iterate, but building quickly also taught me the importance of understanding the generated code.
+
+To test the reasoning, I changed the underlying graph and checked that the corresponding discoveries changed too. The public demo uses a pre-mapped fictional note, with graph reasoning executed at runtime. Live natural-language extraction is implemented locally with API credentials; the public demo deliberately does not expose it.
+
+## Where I want to take LifeWeave next
+
+I do not want people to document their lives just to use the system. I want to connect existing notes, conversations and documents, with explicit permission, and distinguish facts from assumptions and hypotheses. The idea could extend beyond personal knowledge into research and organisations.
+
+Knowledge should not simply accumulate. It should open possibilities.
+
+<CourseCallout slug="relate-get-started" />
+
+[Live demo](https://lifeweave-atlas.onrender.com/) — [GitHub repository](https://github.com/ImeneMEKIDECHE/lifeweave) — [Hackathon submission](https://devpost.com/software/lifewheale)

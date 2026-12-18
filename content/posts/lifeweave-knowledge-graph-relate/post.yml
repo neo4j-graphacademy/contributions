@@ -1,0 +1,23 @@
+title: Building LifeWeave with Relate
+author: imene.mekideche26@gmail.com
+excerpt: What if our knowledge could reveal new possibilities? LifeWeave uses a Relate graph to show what new knowledge changes in everything you already know.
+coverImage: images/cover.webp
+categories:
+  - genai: 1
+  - coredb: 0
+tags:
+  - relate
+  - knowledge-graph
+  - cypher
+  - python
+  - llm
+  - hackathon
+courses:
+  - relate-get-started
+status: ready
+commentsEnabled: true
+featured: false
+brand:
+  shape: nodes5b
+  color: baltic
+  background: cream
